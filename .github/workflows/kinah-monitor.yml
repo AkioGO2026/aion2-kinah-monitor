@@ -2,8 +2,9 @@ name: 基纳金价小时监控
 
 on:
   schedule:
-    # UTC 每小时第 7 分钟执行（北京时间每小时 xx:07 左右）
-    - cron: '*/5 * * * *'  # 临时 5 分钟验证定时触发器
+    # 北京时间每小时第 7 分钟执行
+    - cron: '7 * * * *'
+      timezone: "Asia/Shanghai"
   workflow_dispatch:
 
 permissions:
