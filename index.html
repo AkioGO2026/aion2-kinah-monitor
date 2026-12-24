@@ -80,6 +80,23 @@ tbody tr:last-child td{border-bottom:0}
 .mini-link{font-size:11.5px;color:var(--text-3)}
 .empty{padding:40px;text-align:center;color:var(--text-3)}
 
+/* faction blocks */
+.fac-wrap{display:grid;gap:16px}
+.fac-card{overflow:hidden}
+.fac-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:13px 18px;border-bottom:1px solid var(--line)}
+.fac-card.fac-tian .fac-head{background:linear-gradient(90deg,var(--tian-soft),#fff 70%)}
+.fac-card.fac-mo .fac-head{background:linear-gradient(90deg,var(--mo-soft),#fff 70%)}
+.fac-title{display:flex;align-items:center;gap:9px}
+.fac-title h2{margin:0;font-size:15px;font-weight:750;letter-spacing:-.2px}
+.fac-title .cnt{font-size:12px;font-weight:500;color:var(--text-3)}
+.fac-stats{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;color:var(--text-2)}
+.stat-chip{background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:3px 9px;font-variant-numeric:tabular-nums}
+.stat-chip b{color:var(--text);font-weight:650}
+.fac-card.fac-tian{border-top:3px solid var(--tian)}
+.fac-card.fac-mo{border-top:3px solid var(--mo)}
+.fac-card tbody tr.selected{background:var(--accent-soft)}
+.fac-card tbody tr.selected td:first-child{box-shadow:inset 3px 0 0 var(--accent)}
+
 /* detail + daily grid */
 .grid2{display:grid;grid-template-columns:1.45fr 1fr;gap:16px;margin-top:18px;align-items:start}
 .sec{padding:16px 18px}
@@ -136,42 +153,67 @@ tbody tr:last-child td{border-bottom:0}
   <div class="kpis" id="kpis"></div>
 
   <div class="card toolbar">
-    <div class="tabs" id="factionTabs">
-      <button class="tab active" data-f="全部">全部 36 区</button>
-      <button class="tab" data-f="天族">天族 18 区</button>
-      <button class="tab" data-f="魔族">魔族 18 区</button>
-    </div>
     <div class="tools">
       <input type="text" id="search" placeholder="搜索区名，如 天4 / 魔12">
       <select id="sortBy">
-        <option value="num">按区号排序</option>
-        <option value="minAsc">最低价从低到高</option>
-        <option value="minDesc">最低价从高到低</option>
+        <option value="minDesc" selected>金价从高到低</option>
+        <option value="minAsc">金价从低到高</option>
         <option value="chgDesc">涨幅从高到低</option>
         <option value="chgAsc">跌幅从高到低</option>
+        <option value="num">按区号排序</option>
       </select>
       <span class="hint" id="rowHint"></span>
     </div>
+    <span class="hint">天族、魔族分开展示 · 默认金价从高到低</span>
   </div>
 
-  <div class="card">
-    <div class="table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th class="left">区服</th>
-            <th class="left">阵营</th>
-            <th>最新最低价<br><span style="font-weight:400">元/万基纳</span></th>
-            <th>1元=万基纳</th>
-            <th>1亿基纳=元</th>
-            <th>较上次</th>
-            <th>今日均价</th>
-            <th>近24小时走势</th>
-            <th>详情</th>
-          </tr>
-        </thead>
-        <tbody id="rows"></tbody>
-      </table>
+  <div class="fac-wrap" id="facWrap">
+    <div class="card fac-card fac-tian">
+      <div class="fac-head">
+        <div class="fac-title"><h2>天族</h2><span class="cnt" id="tianCnt"></span></div>
+        <div class="fac-stats" id="tianStats"></div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th class="left">区服</th>
+              <th>最新最低价<br><span style="font-weight:400">元/万基纳</span></th>
+              <th>1元=万基纳</th>
+              <th>1亿基纳=元</th>
+              <th>较上次</th>
+              <th>今日均价</th>
+              <th>近24小时走势</th>
+              <th>详情</th>
+            </tr>
+          </thead>
+          <tbody id="rowsTian"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card fac-card fac-mo">
+      <div class="fac-head">
+        <div class="fac-title"><h2>魔族</h2><span class="cnt" id="moCnt"></span></div>
+        <div class="fac-stats" id="moStats"></div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th class="left">区服</th>
+              <th>最新最低价<br><span style="font-weight:400">元/万基纳</span></th>
+              <th>1元=万基纳</th>
+              <th>1亿基纳=元</th>
+              <th>较上次</th>
+              <th>今日均价</th>
+              <th>近24小时走势</th>
+              <th>详情</th>
+            </tr>
+          </thead>
+          <tbody id="rowsMo"></tbody>
+        </table>
+      </div>
     </div>
   </div>
 
@@ -249,7 +291,7 @@ tbody tr:last-child td{border-bottom:0}
   var D = window.KINAH_DATA;
   if(!D){ document.body.innerHTML = '<div style="padding:40px">数据文件 data.js 尚未生成，请先运行 collector.py 采集。</div>'; return; }
   var S = D.servers, L = D.latest, P = D.prev, TA = D.today_avg;
-  var state = { faction:'全部', sort:'num', search:'', sid:(S[0]&&S[0].id)||null, mode:'hour', range:168 };
+  var state = { sort:'minDesc', search:'', sid:(S[0]&&S[0].id)||null, mode:'hour', range:168 };
   var byId = {}; S.forEach(function(s){ byId[s.id]=s; });
 
   // 索引 hourly / daily
@@ -328,27 +370,28 @@ tbody tr:last-child td{border-bottom:0}
     }).join('');
   }
 
-  function renderRows(){
+  function cmpRows(a,b){
+    var x=L[a.id], y=L[b.id];
+    if(state.sort==='minAsc') return x.min-y.min;
+    if(state.sort==='chgDesc') return chgPct(y.min,P[y.id]?P[y.id].min:0)-chgPct(x.min,P[x.id]?P[x.id].min:0);
+    if(state.sort==='chgAsc') return chgPct(x.min,P[x.id]?P[x.id].min:0)-chgPct(y.min,P[y.id]?P[y.id].min:0);
+    if(state.sort==='num') return a.num-b.num;
+    // 默认：金价从高到低
+    return (y.min-x.min) || (a.num-b.num);
+  }
+
+  function rowsHtml(faction){
     var list = S.filter(function(s){
-      if(state.faction!=='全部' && s.faction!==state.faction) return false;
+      if(s.faction!==faction) return false;
       if(state.search && (s.name.indexOf(state.search)<0 && s.short.indexOf(state.search)<0)) return false;
       return !!L[s.id];
     });
-    list.sort(function(a,b){
-      var x=L[a.id], y=L[b.id];
-      if(state.sort==='minAsc') return x.min-y.min;
-      if(state.sort==='minDesc') return y.min-x.min;
-      if(state.sort==='chgDesc') return chgPct(y.min,P[y.id]?P[y.id].min:0)-chgPct(x.min,P[x.id]?P[x.id].min:0);
-      if(state.sort==='chgAsc') return chgPct(x.min,P[x.id]?P[x.id].min:0)-chgPct(y.min,P[y.id]?P[y.id].min:0);
-      return x.faction===y.faction ? a.num-b.num : (a.faction==='天族'?-1:1);
-    });
-    document.getElementById('rowHint').textContent = '显示 '+list.length+' 个区';
-    document.getElementById('rows').innerHTML = list.map(function(s){
+    list.sort(cmpRows);
+    var html = list.map(function(s){
       var x=L[s.id], p=P[s.id]?P[s.id].min:0, pct=chgPct(x.min,p);
       var ta = TA[s.id] ? TA[s.id].avg : x.min;
       return '<tr data-sid="'+s.id+'" class="'+(s.id===state.sid?'selected':'')+'">'+
         '<td class="left"><span class="srv-name">'+s.short+'</span><span class="srv-sub">'+s.name+'</span></td>'+
-        '<td class="left">'+factionTag(s.faction)+'</td>'+
         '<td class="price mono">'+n(x.min)+'</td>'+
         '<td class="mono">'+n(x.per_yuan,2)+'</td>'+
         '<td class="mono">'+n(x.min*10000,2)+'</td>'+
@@ -357,7 +400,29 @@ tbody tr:last-child td{border-bottom:0}
         '<td>'+spark(s.id)+'</td>'+
         '<td><a class="mini-link" href="'+s.url+'" target="_blank" onclick="event.stopPropagation()">行情 &#8599;</a></td>'+
       '</tr>';
-    }).join('') || '<tr><td colspan="9" class="empty">没有符合条件的区服</td></tr>';
+    }).join('');
+    return {list:list, html:html};
+  }
+
+  function statsHtml(list){
+    if(!list.length) return '';
+    var mins = list.map(function(s){ return L[s.id].min; });
+    var hi = list.slice().sort(function(a,b){ return L[b.id].min-L[a.id].min; })[0];
+    var lo = list.slice().sort(function(a,b){ return L[a.id].min-L[b.id].min; })[0];
+    return '<span class="stat-chip">均价 <b>'+n(avg(mins))+'</b></span>'+
+      '<span class="stat-chip">最高 <b>'+hi.short+'</b> '+n(L[hi.id].min)+'</span>'+
+      '<span class="stat-chip">最低 <b>'+lo.short+'</b> '+n(L[lo.id].min)+'</span>';
+  }
+
+  function renderRows(){
+    var a = rowsHtml('天族'), b = rowsHtml('魔族');
+    document.getElementById('rowsTian').innerHTML = a.html || '<tr><td colspan="8" class="empty">没有符合条件的天族区服</td></tr>';
+    document.getElementById('rowsMo').innerHTML = b.html || '<tr><td colspan="8" class="empty">没有符合条件的魔族区服</td></tr>';
+    document.getElementById('tianCnt').textContent = '共 '+a.list.length+' 区';
+    document.getElementById('moCnt').textContent = '共 '+b.list.length+' 区';
+    document.getElementById('tianStats').innerHTML = statsHtml(a.list);
+    document.getElementById('moStats').innerHTML = statsHtml(b.list);
+    document.getElementById('rowHint').textContent = '显示 '+(a.list.length+b.list.length)+' 个区';
   }
 
   function renderDaily(){
@@ -474,15 +539,9 @@ tbody tr:last-child td{border-bottom:0}
   }
 
   // 事件绑定
-  document.getElementById('factionTabs').onclick = function(e){
-    var b=e.target.closest('.tab'); if(!b) return;
-    state.faction=b.dataset.f;
-    this.querySelectorAll('.tab').forEach(function(t){ t.classList.toggle('active',t===b); });
-    renderRows();
-  };
   document.getElementById('sortBy').onchange = function(e){ state.sort=e.target.value; renderRows(); };
   document.getElementById('search').oninput = function(e){ state.search=e.target.value.trim(); renderRows(); };
-  document.getElementById('rows').onclick = function(e){
+  document.getElementById('facWrap').onclick = function(e){
     var tr=e.target.closest('tr[data-sid]'); if(!tr) return;
     state.sid=tr.dataset.sid; renderRows(); renderDetail(); renderDaily();
   };
