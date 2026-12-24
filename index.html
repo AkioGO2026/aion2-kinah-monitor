@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>永恒之塔2 · 基纳金价监控</title>
+<style>
+:root{
+  --bg:#f4f6fa; --panel:#ffffff; --panel-2:#f8fafc; --line:#e5e9f2; --line-2:#edf1f7;
+  --text:#1b2436; --text-2:#5b6780; --text-3:#8a96ad;
+  --accent:#2f6bff; --accent-soft:#eaf1ff;
+  --up:#e5484d; --up-soft:#fdecec; --down:#12a150; --down-soft:#e8f8ef;
+  --tian:#2f6bff; --tian-soft:#eaf1ff; --mo:#8b5cf6; --mo-soft:#f2ecff;
+  --shadow:0 1px 2px rgba(24,39,75,.04),0 4px 18px rgba(24,39,75,.04);
+  --radius:12px;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;-webkit-font-smoothing:antialiased}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+.wrap{max-width:1480px;margin:0 auto;padding:20px 24px 48px}
+
+/* header */
+.topbar{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:18px}
+.brand{display:flex;align-items:center;gap:13px}
+.logo{width:42px;height:42px;border-radius:11px;background:linear-gradient(135deg,#2f6bff,#5b8cff);color:#fff;display:grid;place-items:center;font-weight:800;font-size:19px;letter-spacing:-1px;box-shadow:0 6px 16px rgba(47,107,255,.25)}
+.brand h1{margin:0;font-size:20px;font-weight:700;letter-spacing:-.2px}
+.brand .sub{font-size:12px;color:var(--text-2);margin-top:2px}
+.topmeta{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.pill{display:inline-flex;align-items:center;gap:6px;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:12px;color:var(--text-2);box-shadow:var(--shadow)}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--down);box-shadow:0 0 0 3px var(--down-soft)}
+.pill strong{color:var(--text);font-weight:600}
+
+/* kpi */
+.kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;margin-bottom:18px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+.kpi{padding:16px 18px;position:relative;overflow:hidden}
+.kpi::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--accent);opacity:.85}
+.kpi.k-low::before{background:#f59e0b}
+.kpi.k-tian::before{background:var(--tian)}
+.kpi.k-mo::before{background:var(--mo)}
+.kpi.k-day::before{background:#0ea5e9}
+.kpi .label{font-size:12px;color:var(--text-2);display:flex;align-items:center;justify-content:space-between}
+.kpi .val{font-size:25px;font-weight:750;letter-spacing:-.6px;margin:6px 0 2px;font-variant-numeric:tabular-nums}
+.kpi .unit{font-size:12px;font-weight:500;color:var(--text-3);margin-left:3px}
+.kpi .foot{font-size:11.5px;color:var(--text-3);display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.chg{font-weight:650;font-variant-numeric:tabular-nums}
+.up{color:var(--up)} .down{color:var(--down)} .flat{color:var(--text-3)}
+.tag{display:inline-block;padding:1px 7px;border-radius:5px;font-size:11px;font-weight:600}
+.tag.tian{background:var(--tian-soft);color:var(--tian)}
+.tag.mo{background:var(--mo-soft);color:var(--mo)}
+
+/* controls */
+.toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 16px;margin-bottom:14px}
+.tabs{display:inline-flex;background:var(--panel-2);border:1px solid var(--line);border-radius:9px;padding:3px}
+.tab{border:0;background:transparent;padding:6px 14px;border-radius:7px;font-size:13px;color:var(--text-2);cursor:pointer;font-weight:550}
+.tab.active{background:var(--panel);color:var(--accent);box-shadow:0 1px 4px rgba(24,39,75,.09)}
+.tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+input[type=text],select{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:7px 10px;font-size:13px;color:var(--text);outline:none}
+input[type=text]:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+input[type=text]{width:180px}
+.hint{font-size:12px;color:var(--text-3)}
+
+/* table */
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th{text-align:right;font-size:11.5px;font-weight:650;color:var(--text-3);padding:11px 12px;border-bottom:1px solid var(--line);white-space:nowrap;background:var(--panel-2)}
+th:first-child,th.left,td.left{text-align:left}
+th:last-child,td:last-child{text-align:center}
+td{padding:10px 12px;border-bottom:1px solid var(--line-2);text-align:right;white-space:nowrap;font-size:13px}
+tbody tr{cursor:pointer;transition:background .12s}
+tbody tr:hover{background:#f7faff}
+tbody tr.selected{background:var(--accent-soft)}
+tbody tr:last-child td{border-bottom:0}
+.srv-name{font-weight:650}
+.srv-sub{font-size:11px;color:var(--text-3);margin-left:6px}
+.price{font-weight:700;font-size:13.5px}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.spark{display:inline-block;vertical-align:middle}
+.mini-link{font-size:11.5px;color:var(--text-3)}
+.empty{padding:40px;text-align:center;color:var(--text-3)}
+
+/* detail + daily grid */
+.grid2{display:grid;grid-template-columns:1.45fr 1fr;gap:16px;margin-top:18px;align-items:start}
+.sec{padding:16px 18px}
+.sec-title{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.sec-title h2{margin:0;font-size:15px;font-weight:700}
+.sec-title .right{display:flex;align-items:center;gap:8px}
+.seg{display:inline-flex;background:var(--panel-2);border:1px solid var(--line);border-radius:8px;padding:2px}
+.seg button{border:0;background:transparent;padding:4px 10px;font-size:11.5px;color:var(--text-2);border-radius:6px;cursor:pointer}
+.seg button.active{background:var(--panel);color:var(--accent);font-weight:650;box-shadow:0 1px 3px rgba(24,39,75,.08)}
+.detail-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.detail-head .big{font-size:26px;font-weight:750;letter-spacing:-.5px;font-variant-numeric:tabular-nums}
+.kv{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0}
+.kv .box{background:var(--panel-2);border:1px solid var(--line-2);border-radius:9px;padding:8px 10px}
+.kv .box .k{font-size:11px;color:var(--text-3)}
+.kv .box .v{font-size:13.5px;font-weight:650;margin-top:2px;font-variant-numeric:tabular-nums}
+.best-item{background:var(--panel-2);border:1px solid var(--line-2);border-radius:9px;padding:10px 12px;font-size:12px;color:var(--text-2);display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.chart-box{position:relative;margin-top:8px;min-height:210px}
+.chart-box svg{display:block;width:100%;height:auto;overflow:visible}
+.chart-tip{position:absolute;pointer-events:none;background:#1b2436;color:#fff;font-size:11.5px;padding:6px 9px;border-radius:7px;white-space:nowrap;opacity:0;transition:opacity .1s;z-index:5;box-shadow:0 4px 12px rgba(0,0,0,.18)}
+.chart-note{font-size:11.5px;color:var(--text-3);margin-top:6px}
+.mini-table{width:100%;margin-top:4px}
+.mini-table th,.mini-table td{padding:7px 8px;font-size:12px}
+.legend{display:flex;gap:14px;font-size:11.5px;color:var(--text-2);align-items:center}
+.legend i{display:inline-block;width:10px;height:3px;border-radius:2px;margin-right:5px;vertical-align:middle}
+
+/* daily */
+.daily-sec{margin-top:18px;padding:16px 18px}
+.note{padding:14px 18px;margin-top:18px;font-size:12px;color:var(--text-2);line-height:1.8}
+.note b{color:var(--text)}
+.runs{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.run-chip{background:var(--panel-2);border:1px solid var(--line-2);border-radius:7px;padding:4px 9px;font-size:11px;color:var(--text-2)}
+.run-chip.bad{border-color:var(--up);color:var(--up);background:var(--up-soft)}
+@media(max-width:1100px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.grid2{grid-template-columns:1fr}}
+@media(max-width:680px){.wrap{padding:14px}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.kv{grid-template-columns:repeat(2,minmax(0,1fr))}input[type=text]{width:130px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <div class="brand">
+      <div class="logo">K</div>
+      <div>
+        <h1>永恒之塔2 · 基纳金价监控</h1>
+        <div class="sub">台服 · 天族 18 区 / 魔族 18 区 &nbsp;|&nbsp; 单位：元 / 万基纳 &nbsp;|&nbsp; 每小时自动采集</div>
+      </div>
+    </div>
+    <div class="topmeta">
+      <span class="pill"><span class="dot"></span>每小时自动记录 · 最近采集 <strong id="lastTs">--</strong></span>
+      <span class="pill">已记录 <strong id="pointCount">--</strong> 个小时点 / <strong id="dayCount">--</strong> 天</span>
+      <a class="pill" id="sourceLink" href="https://www.dd373.com/s-r0f5te.html" target="_blank">DD373 原始行情 &#8599;</a>
+    </div>
+  </div>
+
+  <div class="kpis" id="kpis"></div>
+
+  <div class="card toolbar">
+    <div class="tabs" id="factionTabs">
+      <button class="tab active" data-f="全部">全部 36 区</button>
+      <button class="tab" data-f="天族">天族 18 区</button>
+      <button class="tab" data-f="魔族">魔族 18 区</button>
+    </div>
+    <div class="tools">
+      <input type="text" id="search" placeholder="搜索区名，如 天4 / 魔12">
+      <select id="sortBy">
+        <option value="num">按区号排序</option>
+        <option value="minAsc">最低价从低到高</option>
+        <option value="minDesc">最低价从高到低</option>
+        <option value="chgDesc">涨幅从高到低</option>
+        <option value="chgAsc">跌幅从高到低</option>
+      </select>
+      <span class="hint" id="rowHint"></span>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th class="left">区服</th>
+            <th class="left">阵营</th>
+            <th>最新最低价<br><span style="font-weight:400">元/万基纳</span></th>
+            <th>1元=万基纳</th>
+            <th>1亿基纳=元</th>
+            <th>较上次</th>
+            <th>今日均价</th>
+            <th>近24小时走势</th>
+            <th>详情</th>
+          </tr>
+        </thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="grid2">
+    <div class="card sec">
+      <div class="sec-title">
+        <h2 id="detailTitle">区服趋势详情</h2>
+        <div class="right">
+          <div class="seg" id="modeSeg">
+            <button class="active" data-m="hour">小时最低价</button>
+            <button data-m="day">每日金价</button>
+          </div>
+          <div class="seg" id="rangeSeg">
+            <button data-r="24">24h</button>
+            <button data-r="72">72h</button>
+            <button class="active" data-r="168">7天</button>
+            <button data-r="720">30天</button>
+          </div>
+        </div>
+      </div>
+      <div class="detail-head">
+        <span class="big" id="detailPrice">--</span>
+        <span class="unit" style="color:var(--text-3)">元/万基纳</span>
+        <span id="detailChg"></span>
+      </div>
+      <div class="kv" id="detailKv"></div>
+      <div class="best-item" id="bestItem"></div>
+      <div class="chart-box" id="chartBox">
+        <svg id="chart" viewBox="0 0 760 240" preserveAspectRatio="none"></svg>
+        <div class="chart-tip" id="chartTip"></div>
+      </div>
+      <div class="legend">
+        <span><i style="background:var(--accent)"></i>最低价（元/万基纳）</span>
+        <span><i style="background:#0ea5e9"></i>该区在售均价</span>
+        <span class="chart-note" id="chartNote" style="margin:0"></span>
+      </div>
+    </div>
+
+    <div class="card sec">
+      <div class="sec-title">
+        <h2>每日金价总览</h2>
+        <span class="hint">当日各小时最低价的平均</span>
+      </div>
+      <div class="table-wrap">
+        <table class="mini-table">
+          <thead>
+            <tr><th class="left">日期</th><th>全服均价</th><th>天族均价</th><th>魔族均价</th><th>当日最低</th><th>采集点</th></tr>
+          </thead>
+          <tbody id="dailyRows"></tbody>
+        </table>
+      </div>
+      <div class="sec-title" style="margin-top:20px;margin-bottom:8px">
+        <h2 style="font-size:13.5px">该区近期每日金价</h2>
+        <span class="hint" id="dailySrvName"></span>
+      </div>
+      <div class="table-wrap">
+        <table class="mini-table">
+          <thead><tr><th class="left">日期</th><th>每日金价</th><th>当日最低</th><th>当日最高</th><th>样本数</th></tr></thead>
+          <tbody id="dailySrvRows"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="card note">
+    <b>指标口径：</b>「最新最低价」= DD373 各区基纳列表按「比例最佳」排序后的第一条商品价格，即当前在售的 <b>1万基纳 = 多少元</b> 的最低值（按商品标价精确计算到 6 位小数，页面同时展示 1元可买多少万基纳与 1亿基纳折合人民币）；「今日均价 / 每日金价」= 当日所有小时采集到的各区最低价的算术平均。价格越低代表基纳越便宜、1 元买到的基纳越多。<br>
+    <b>更新机制：</b>每小时自动采集 36 个区并在本页刷新；涨跌以「涨红跌绿」显示，对比上一轮采集结果。数据仅供行情参考，实际成交以 DD373 页面为准。
+    <div class="runs" id="runs"></div>
+  </div>
+</div>
+
+<script src="data.js"></script>
+<script>
+(function(){
+  var D = window.KINAH_DATA;
+  if(!D){ document.body.innerHTML = '<div style="padding:40px">数据文件 data.js 尚未生成，请先运行 collector.py 采集。</div>'; return; }
+  var S = D.servers, L = D.latest, P = D.prev, TA = D.today_avg;
+  var state = { faction:'全部', sort:'num', search:'', sid:(S[0]&&S[0].id)||null, mode:'hour', range:168 };
+  var byId = {}; S.forEach(function(s){ byId[s.id]=s; });
+
+  // 索引 hourly / daily
+  var hourIdx = {}, dayIdx = {}, hourlyBySid = {}, dailyBySid = {};
+  D.hourly.forEach(function(r){ (hourIdx[r[1]] = hourIdx[r[1]] || []).push(r); });
+  Object.keys(hourIdx).forEach(function(k){ hourIdx[k].sort(function(a,b){ return a[0]<b[0]?-1:1; }); });
+  D.daily.forEach(function(r){ (dayIdx[r[1]] = dayIdx[r[1]] || []).push(r); });
+  Object.keys(dayIdx).forEach(function(k){ dayIdx[k].sort(function(a,b){ return a[0]<b[0]?-1:1; }); });
+
+  function n(v,d){ return (v===null||v===undefined||isNaN(v)) ? '--' : Number(v).toFixed(d===undefined?6:d); }
+  function chgPct(cur,base){ return (base && base>0) ? (cur-base)/base*100 : 0; }
+  function chgHtml(p){
+    if(Math.abs(p)<0.005) return '<span class="chg flat">0.00%</span>';
+    var cls = p>0?'up':'down';
+    return '<span class="chg '+cls+'">'+(p>0?'+':'')+p.toFixed(2)+'%</span>';
+  }
+  function factionTag(f){ return '<span class="tag '+(f==='天族'?'tian':'mo')+'">'+f+'</span>'; }
+
+  function spark(sid){
+    var arr = (hourIdx[sid]||[]).slice(-24);
+    if(arr.length<2) return '<span class="hint" style="font-size:11px">积累中</span>';
+    var vals = arr.map(function(r){ return r[2]; });
+    var mn=Math.min.apply(null,vals), mx=Math.max.apply(null,vals), span=(mx-mn)||1;
+    var w=96,h=26,pts=vals.map(function(v,i){ return (i/(vals.length-1)*w).toFixed(1)+','+(h-3-((v-mn)/span)*(h-6)).toFixed(1); }).join(' ');
+    var color = vals[vals.length-1]>=vals[0] ? 'var(--up)' : 'var(--down)';
+    return '<svg class="spark" width="'+w+'" height="'+h+'" viewBox="0 0 '+w+' '+h+'"><polyline fill="none" stroke="'+color+'" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" points="'+pts+'"/></svg>';
+  }
+
+  function avg(arr){
+    if(!arr.length) return 0;
+    var s=0; arr.forEach(function(v){ s+=v; }); return s/arr.length;
+  }
+
+  function renderHeader(){
+    document.getElementById('lastTs').textContent = D.meta.generated_at;
+    document.getElementById('pointCount').textContent = D.hourly.length;
+    document.getElementById('dayCount').textContent = Object.keys(daySum).length;
+    document.getElementById('sourceLink').href = D.meta.source;
+  }
+
+  // 按日汇总全服/阵营
+  var daySum = {};
+  D.daily.forEach(function(r){
+    var day=r[0], sid=r[1], f=byId[sid]?byId[sid].faction:'';
+    var d = daySum[day] || (daySum[day]={all:[],tian:[],mo:[],min:1e9,snaps:0});
+    d.all.push(r[2]); (f==='天族'?d.tian:d.mo).push(r[2]);
+    if(r[3]<d.min) d.min=r[3]; d.snaps+=r[6];
+  });
+
+  function renderKpis(){
+    var all = S.map(function(s){ return L[s.id]; }).filter(Boolean);
+    var mins = all.map(function(x){ return x.min; });
+    var low = all.slice().sort(function(a,b){ return a.min-b.min; })[0];
+    var curAvg = avg(mins);
+    var prevVals = S.map(function(s){ return P[s.id]?P[s.id].min:null; }).filter(function(v){return v!==null;});
+    var prevAvg = avg(prevVals);
+    var tian = avg(all.filter(function(x){return x.faction==='天族';}).map(function(x){return x.min;}));
+    var mo = avg(all.filter(function(x){return x.faction==='魔族';}).map(function(x){return x.min;}));
+    var today = avg(all.map(function(x){ return TA[x.id]?TA[x.id].avg:x.min; }));
+    var cards = [
+      {cls:'k-low', label:'全服最新最低价', val:n(low.min), unit:'元/万基纳',
+       foot: low.short+' · '+low.name+' · 1元='+n(low.per_yuan,2)+'万'},
+      {cls:'', label:'36 区平均最低价', val:n(curAvg), unit:'元/万基纳',
+       foot:'较上次 '+chgHtml(chgPct(curAvg,prevAvg))},
+      {cls:'k-tian', label:'天族平均金价', val:n(tian), unit:'元/万基纳',
+       foot:'1元≈'+n(1/tian,2)+'万基纳 · 18 区'},
+      {cls:'k-mo', label:'魔族平均金价', val:n(mo), unit:'元/万基纳',
+       foot:'1元≈'+n(1/mo,2)+'万基纳 · 18 区'},
+      {cls:'k-day', label:'今日平均金价', val:n(today), unit:'元/万基纳',
+       foot:(TA[S[0].id]?TA[S[0].id].day:D.meta.generated_at.slice(0,10))+' · 各小时均价'}
+    ];
+    document.getElementById('kpis').innerHTML = cards.map(function(c){
+      return '<div class="card kpi '+c.cls+'"><div class="label">'+c.label+'</div>'+
+             '<div class="val">'+c.val+'<span class="unit">'+c.unit+'</span></div>'+
+             '<div class="foot">'+c.foot+'</div></div>';
+    }).join('');
+  }
+
+  function renderRows(){
+    var list = S.filter(function(s){
+      if(state.faction!=='全部' && s.faction!==state.faction) return false;
+      if(state.search && (s.name.indexOf(state.search)<0 && s.short.indexOf(state.search)<0)) return false;
+      return !!L[s.id];
+    });
+    list.sort(function(a,b){
+      var x=L[a.id], y=L[b.id];
+      if(state.sort==='minAsc') return x.min-y.min;
+      if(state.sort==='minDesc') return y.min-x.min;
+      if(state.sort==='chgDesc') return chgPct(y.min,P[y.id]?P[y.id].min:0)-chgPct(x.min,P[x.id]?P[x.id].min:0);
+      if(state.sort==='chgAsc') return chgPct(x.min,P[x.id]?P[x.id].min:0)-chgPct(y.min,P[y.id]?P[y.id].min:0);
+      return x.faction===y.faction ? a.num-b.num : (a.faction==='天族'?-1:1);
+    });
+    document.getElementById('rowHint').textContent = '显示 '+list.length+' 个区';
+    document.getElementById('rows').innerHTML = list.map(function(s){
+      var x=L[s.id], p=P[s.id]?P[s.id].min:0, pct=chgPct(x.min,p);
+      var ta = TA[s.id] ? TA[s.id].avg : x.min;
+      return '<tr data-sid="'+s.id+'" class="'+(s.id===state.sid?'selected':'')+'">'+
+        '<td class="left"><span class="srv-name">'+s.short+'</span><span class="srv-sub">'+s.name+'</span></td>'+
+        '<td class="left">'+factionTag(s.faction)+'</td>'+
+        '<td class="price mono">'+n(x.min)+'</td>'+
+        '<td class="mono">'+n(x.per_yuan,2)+'</td>'+
+        '<td class="mono">'+n(x.min*10000,2)+'</td>'+
+        '<td>'+chgHtml(pct)+'</td>'+
+        '<td class="mono">'+n(ta)+'</td>'+
+        '<td>'+spark(s.id)+'</td>'+
+        '<td><a class="mini-link" href="'+s.url+'" target="_blank" onclick="event.stopPropagation()">行情 &#8599;</a></td>'+
+      '</tr>';
+    }).join('') || '<tr><td colspan="9" class="empty">没有符合条件的区服</td></tr>';
+  }
+
+  function renderDaily(){
+    var days = Object.keys(daySum).sort().reverse().slice(0,20);
+    document.getElementById('dailyRows').innerHTML = days.map(function(d){
+      var x=daySum[d];
+      return '<tr><td class="left mono">'+d+'</td>'+
+        '<td class="price mono">'+n(avg(x.all))+'</td>'+
+        '<td class="mono">'+n(avg(x.tian))+'</td>'+
+        '<td class="mono">'+n(avg(x.mo))+'</td>'+
+        '<td class="mono">'+n(x.min)+'</td>'+
+        '<td>'+x.snaps+'</td></tr>';
+    }).join('') || '<tr><td colspan="6" class="empty">暂无每日数据</td></tr>';
+    var ds = (dayIdx[state.sid]||[]).slice().reverse().slice(0,12);
+    document.getElementById('dailySrvName').textContent = byId[state.sid] ? byId[state.sid].name : '';
+    document.getElementById('dailySrvRows').innerHTML = ds.map(function(r){
+      return '<tr><td class="left mono">'+r[0]+'</td>'+
+        '<td class="price mono">'+n(r[2])+'</td>'+
+        '<td class="mono">'+n(r[3])+'</td>'+
+        '<td class="mono">'+n(r[4])+'</td>'+
+        '<td>'+r[6]+'</td></tr>';
+    }).join('') || '<tr><td colspan="5" class="empty">暂无数据</td></tr>';
+  }
+
+  function renderRuns(){
+    document.getElementById('runs').innerHTML = (D.runs||[]).slice(0,8).map(function(r){
+      return '<span class="run-chip '+(r.failed>0?'bad':'')+'">'+r.ts+' · 成功 '+r.ok+'/'+r.total+(r.failed>0?' · 失败 '+r.failed:'')+'</span>';
+    }).join('');
+  }
+
+  // SVG 折线图（含均价副线与 hover 提示）
+  var chartPoints = [];
+  function drawChart(){
+    var svg = document.getElementById('chart'), tip = document.getElementById('chartTip');
+    var raw = state.mode==='hour' ? (hourIdx[state.sid]||[]) : (dayIdx[state.sid]||[]);
+    var arr = state.range && state.mode==='hour' ? raw.slice(-state.range) : raw.slice(-60);
+    var W=760, H=240, pl=66, pr=18, pt=16, pb=32;
+    var iw=W-pl-pr, ih=H-pt-pb;
+    var vals=[]; arr.forEach(function(r){ vals.push(r[2]); if(state.mode==='hour') vals.push(r[3]); });
+    if(!vals.length){ svg.innerHTML='<text x="380" y="120" text-anchor="middle" fill="#8a96ad" font-size="13">暂无历史数据</text>'; return; }
+    var mn=Math.min.apply(null,vals), mx=Math.max.apply(null,vals);
+    var pad=(mx-mn)*0.15 || 0.0001; mn-=pad; mx+=pad;
+    function X(i){ return pl + (arr.length===1 ? iw/2 : i/(arr.length-1)*iw); }
+    function Y(v){ return pt + ih - (v-mn)/(mx-mn)*ih; }
+    var s='';
+    // 网格与 Y 轴
+    for(var g=0; g<=4; g++){
+      var v=mn+(mx-mn)*g/4, y=Y(v);
+      s+='<line x1="'+pl+'" y1="'+y.toFixed(1)+'" x2="'+(W-pr)+'" y2="'+y.toFixed(1)+'" stroke="#edf1f7" stroke-width="1"/>';
+      s+='<text x="'+(pl-8)+'" y="'+(y+4).toFixed(1)+'" text-anchor="end" fill="#8a96ad" font-size="11" font-family="monospace">'+v.toFixed(5)+'</text>';
+    }
+    // X 轴标签
+    var tickCount = Math.min(6, arr.length);
+    for(var t=0; t<tickCount; t++){
+      var i = tickCount===1 ? 0 : Math.round(t*(arr.length-1)/(tickCount-1));
+      var lbl = arr[i][0].slice(state.mode==='hour'?5:5, state.mode==='hour'?16:10);
+      s+='<text x="'+X(i).toFixed(1)+'" y="'+(H-10)+'" text-anchor="middle" fill="#8a96ad" font-size="10.5">'+lbl+'</text>';
+    }
+    function path(idx){
+      return arr.map(function(r,i){ return (i?'L':'M')+X(i).toFixed(1)+','+Y(r[idx]).toFixed(1); }).join(' ');
+    }
+    if(state.mode==='hour'){
+      var pAvg = path(3);
+      s+='<path d="'+pAvg+'" fill="none" stroke="#0ea5e9" stroke-width="1.5" stroke-dasharray="4 3" opacity=".75"/>';
+    }
+    var pMin = path(2);
+    var area = pMin+' L'+X(arr.length-1).toFixed(1)+','+(pt+ih)+' L'+X(0).toFixed(1)+','+(pt+ih)+' Z';
+    s+='<path d="'+area+'" fill="url(#grad)" />';
+    s+='<defs><linearGradient id="grad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#2f6bff" stop-opacity=".16"/><stop offset="100%" stop-color="#2f6bff" stop-opacity="0"/></linearGradient></defs>';
+    s+='<path d="'+pMin+'" fill="none" stroke="#2f6bff" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>';
+    chartPoints = arr.map(function(r,i){ return {x:X(i), y:Y(r[2]), r:r}; });
+    s+=chartPoints.map(function(p){
+      return '<circle cx="'+p.x.toFixed(1)+'" cy="'+p.y.toFixed(1)+'" r="'+(arr.length<=24?3:2)+'" fill="#fff" stroke="#2f6bff" stroke-width="1.6"/>';
+    }).join('');
+    s+='<line id="cross" x1="0" y1="'+pt+'" x2="0" y2="'+(pt+ih)+'" stroke="#2f6bff" stroke-width="1" stroke-dasharray="3 3" opacity="0"/>';
+    svg.innerHTML = s;
+    document.getElementById('chartNote').textContent = '共 '+arr.length+' 个'+(state.mode==='hour'?'小时':'每日')+'数据点';
+    svg.onmousemove = function(e){
+      var rect=svg.getBoundingClientRect();
+      var mx = (e.clientX-rect.left)/rect.width*W;
+      var best=null, bd=1e9;
+      chartPoints.forEach(function(p){ var d=Math.abs(p.x-mx); if(d<bd){bd=d;best=p;} });
+      if(!best || bd>30){ tip.style.opacity=0; var l=svg.querySelector('#cross'); if(l) l.setAttribute('opacity','0'); return; }
+      var l=svg.querySelector('#cross'); if(l){ l.setAttribute('x1',best.x); l.setAttribute('x2',best.x); l.setAttribute('opacity','.7'); }
+      tip.innerHTML = best.r[0]+' &nbsp; 最低价 '+n(best.r[2])+' 元/万基纳'+(state.mode==='hour'?' · 均价 '+n(best.r[3]):' · 最低 '+n(best.r[3]));
+      tip.style.opacity=1;
+      tip.style.left = Math.min(rect.width-240, Math.max(4, e.clientX-rect.left+10))+'px';
+      tip.style.top = Math.max(4, e.clientY-rect.top-36)+'px';
+    };
+    svg.onmouseleave = function(){ tip.style.opacity=0; var l=svg.querySelector('#cross'); if(l) l.setAttribute('opacity','0'); };
+  }
+
+  function renderDetail(){
+    var s=byId[state.sid]; if(!s||!L[s.id]) return;
+    var x=L[s.id], p=P[s.id]?P[s.id].min:0;
+    document.getElementById('detailTitle').innerHTML = factionTag(s.faction)+' '+s.name+' <span class="hint">'+s.id+'</span>';
+    document.getElementById('detailPrice').textContent = n(x.min);
+    document.getElementById('detailChg').innerHTML = '元/万基纳 &nbsp;'+chgHtml(chgPct(x.min,p))+' <span class="hint">较上次采集</span>';
+    var ta = TA[s.id];
+    document.getElementById('detailKv').innerHTML = [
+      ['1元=万基纳', n(x.per_yuan,2)],
+      ['1亿基纳=元', n(x.min*10000,2)],
+      ['页面标价', n(x.page_unit,4)+' 元'],
+      ['今日均价', ta?n(ta.avg):'--'],
+      ['在售基纳条目', x.count+' 条'],
+      ['当日区间', ta?n(ta.min)+' ~ '+n(ta.max):'--'],
+      ['最近采集', x.ts.slice(5)],
+      ['商品上架', x.posted_at?x.posted_at.slice(5):'--']
+    ].map(function(kv){ return '<div class="box"><div class="k">'+kv[0]+'</div><div class="v">'+kv[1]+'</div></div>'; }).join('');
+    document.getElementById('bestItem').innerHTML =
+      '<span>当前最低价商品：<b>'+x.title+'</b> · 发布时间 '+(x.posted_at||'--')+'</span>'+
+      (x.url?'<a href="'+x.url+'" target="_blank">查看商品 &#8599;</a>':'');
+    drawChart();
+  }
+
+  // 事件绑定
+  document.getElementById('factionTabs').onclick = function(e){
+    var b=e.target.closest('.tab'); if(!b) return;
+    state.faction=b.dataset.f;
+    this.querySelectorAll('.tab').forEach(function(t){ t.classList.toggle('active',t===b); });
+    renderRows();
+  };
+  document.getElementById('sortBy').onchange = function(e){ state.sort=e.target.value; renderRows(); };
+  document.getElementById('search').oninput = function(e){ state.search=e.target.value.trim(); renderRows(); };
+  document.getElementById('rows').onclick = function(e){
+    var tr=e.target.closest('tr[data-sid]'); if(!tr) return;
+    state.sid=tr.dataset.sid; renderRows(); renderDetail(); renderDaily();
+  };
+  document.getElementById('modeSeg').onclick = function(e){
+    var b=e.target.closest('button'); if(!b) return;
+    state.mode=b.dataset.m;
+    this.querySelectorAll('button').forEach(function(t){ t.classList.toggle('active',t===b); });
+    document.getElementById('rangeSeg').style.opacity = state.mode==='day'?'.45':'1';
+    drawChart();
+  };
+  document.getElementById('rangeSeg').onclick = function(e){
+    var b=e.target.closest('button'); if(!b) return;
+    state.range=+b.dataset.r;
+    this.querySelectorAll('button').forEach(function(t){ t.classList.toggle('active',t===b); });
+    if(state.mode!=='hour'){ state.mode='hour'; document.getElementById('modeSeg').querySelectorAll('button').forEach(function(t){ t.classList.toggle('active',t.dataset.m==='hour'); }); document.getElementById('rangeSeg').style.opacity='1'; }
+    drawChart();
+  };
+  window.addEventListener('resize', drawChart);
+
+  renderHeader(); renderKpis(); renderRows(); renderDaily(); renderRuns(); renderDetail();
+
+  // 页面保持打开时自动同步新采集的数据（每 5 分钟检查一次 data.js 版本）
+  var syncedAt = D.meta.generated_at;
+  setInterval(function(){
+    fetch('data.js?_=' + Date.now(), {cache:'no-store'})
+      .then(function(r){ return r.text(); })
+      .then(function(t){
+        var m = t.match(/window\.KINAH_DATA=([\s\S]*);\s*$/);
+        if(!m) return;
+        var d = JSON.parse(m[1]);
+        if(d.meta.generated_at && d.meta.generated_at !== syncedAt){
+          syncedAt = d.meta.generated_at;
+          location.reload();
+        }
+      }).catch(function(){ /* file:// 本地打开时忽略，手动刷新即可 */ });
+  }, 5 * 60 * 1000);
+})();
+</script>
+</body>
+</html>

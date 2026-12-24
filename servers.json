@@ -1,0 +1,55 @@
+{
+  "game": "永恒之塔2",
+  "source": "https://www.dd373.com/s-r0f5te.html",
+  "area": "台服",
+  "factions": {
+    "天族": {
+      "code": "4t9v2k",
+      "page": "https://www.dd373.com/s-r0f5te-c-pccpee-4t9v2k.html",
+      "servers": [
+        {"id": "T01", "num": 1,  "name": "希埃爾 天1",     "short": "天1",  "code": "68dqmg"},
+        {"id": "T02", "num": 2,  "name": "奈薩肯 天2",     "short": "天2",  "code": "41m944"},
+        {"id": "T03", "num": 3,  "name": "白傑爾 天3",     "short": "天3",  "code": "gev174"},
+        {"id": "T04", "num": 4,  "name": "凱西內爾 天4",   "short": "天4",  "code": "51up7h"},
+        {"id": "T05", "num": 5,  "name": "尤斯迪埃 天5",   "short": "天5",  "code": "mg783g"},
+        {"id": "T06", "num": 6,  "name": "艾瑞爾 天6",     "short": "天6",  "code": "67m61f"},
+        {"id": "T07", "num": 7,  "name": "普雷奇翁 天7",   "short": "天7",  "code": "1mkewt"},
+        {"id": "T08", "num": 8,  "name": "梅斯蘭泰達 天8", "short": "天8",  "code": "v0s03h"},
+        {"id": "T09", "num": 9,  "name": "希塔尼耶 天9",   "short": "天9",  "code": "91hjg0"},
+        {"id": "T10", "num": 10, "name": "納尼亞 天10",    "short": "天10", "code": "7s21j3"},
+        {"id": "T11", "num": 11, "name": "塔哈巴達 天11",  "short": "天11", "code": "gg4h24"},
+        {"id": "T12", "num": 12, "name": "路特斯 天12",    "short": "天12", "code": "r4pwke"},
+        {"id": "T13", "num": 13, "name": "韮爾诺斯 天13",  "short": "天13", "code": "fdvqsk"},
+        {"id": "T14", "num": 14, "name": "达弥努 天14",    "short": "天14", "code": "1sq0dp"},
+        {"id": "T15", "num": 15, "name": "卡萨卡 天15",    "short": "天15", "code": "1jg55c"},
+        {"id": "T16", "num": 16, "name": "巴卡爾摩 天16",  "short": "天16", "code": "trq9qn"},
+        {"id": "T17", "num": 17, "name": "天加隆 天17",    "short": "天17", "code": "v9s0wq"},
+        {"id": "T18", "num": 18, "name": "科奇隆 天18",    "short": "天18", "code": "22vfd6"}
+      ]
+    },
+    "魔族": {
+      "code": "1tkp0u",
+      "page": "https://www.dd373.com/s-r0f5te-c-pccpee-1tkp0u.html",
+      "servers": [
+        {"id": "M01", "num": 1,  "name": "伊斯拉佩爾 魔1",   "short": "魔1",  "code": "gw49wk"},
+        {"id": "M02", "num": 2,  "name": "吉凱爾 魔2",       "short": "魔2",  "code": "v452nr"},
+        {"id": "M03", "num": 3,  "name": "崔妮爾 魔3",       "short": "魔3",  "code": "6h6n8f"},
+        {"id": "M04", "num": 4,  "name": "露梅爾 魔4",       "short": "魔4",  "code": "11nskg"},
+        {"id": "M05", "num": 5,  "name": "瑪爾庫坦 魔5",     "short": "魔5",  "code": "dsfa1h"},
+        {"id": "M06", "num": 6,  "name": "阿斯佩爾 魔6",     "short": "魔6",  "code": "cdhgvc"},
+        {"id": "M07", "num": 7,  "name": "艾萊修奇卡 魔7",   "short": "魔7",  "code": "pp7b9m"},
+        {"id": "M08", "num": 8,  "name": "布里特拉 魔8",     "short": "魔8",  "code": "qvkxfs"},
+        {"id": "M09", "num": 9,  "name": "奈蒙 魔9",         "short": "魔9",  "code": "740e9h"},
+        {"id": "M10", "num": 10, "name": "哈達爾 魔10",      "short": "魔10", "code": "1favp9"},
+        {"id": "M11", "num": 11, "name": "盧德萊 魔11",      "short": "魔11", "code": "r0jd5n"},
+        {"id": "M12", "num": 12, "name": "鄔爾古倫 魔12",    "short": "魔12", "code": "nftx8a"},
+        {"id": "M13", "num": 13, "name": "默尼 魔13",        "short": "魔13", "code": "3fd7ex"},
+        {"id": "M14", "num": 14, "name": "奧達爾 魔14",      "short": "魔14", "code": "3mrqc9"},
+        {"id": "M15", "num": 15, "name": "简卡卡 魔15",      "short": "魔15", "code": "vbtj5r"},
+        {"id": "M16", "num": 16, "name": "克羅梅德 魔16",    "short": "魔16", "code": "bebq5m"},
+        {"id": "M17", "num": 17, "name": "奎靈 魔17",        "short": "魔17", "code": "se3gbg"},
+        {"id": "M18", "num": 18, "name": "巴巴隆 魔18",      "short": "魔18", "code": "1evhkk"}
+      ]
+    }
+  }
+}

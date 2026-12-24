@@ -1,0 +1,51 @@
+name: 基纳金价小时监控
+
+on:
+  schedule:
+    # UTC 每小时第 7 分钟执行（北京时间每小时 xx:07 左右）
+    - cron: '7 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: kinah-monitor
+  cancel-in-progress: false
+
+jobs:
+  monitor:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Restore database from seed
+        run: |
+          if [ ! -f kinah.db ] && [ -f seed/kinah.db.b64 ]; then
+            base64 -d seed/kinah.db.b64 > kinah.db
+            echo "已从 seed 恢复历史数据库"
+          fi
+
+      - name: Collect 36 servers
+        run: python collector.py || echo "::warning::部分区服采集失败，已保留可用数据"
+
+      - name: Commit data
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data.js kinah.db
+          if git diff --cached --quiet; then
+            echo "No data changes"
+          else
+            git commit -m "chore: update kinah prices $(TZ=Asia/Shanghai date +'%F %H:%M') CST"
+            git push
+          fi
