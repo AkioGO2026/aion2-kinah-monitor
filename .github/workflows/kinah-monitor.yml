@@ -1,10 +1,8 @@
 name: 基纳金价小时监控
 
 on:
-  schedule:
-    # 北京时间每小时第 7 分钟执行
-    - cron: '7 * * * *'
-      timezone: "Asia/Shanghai"
+  # 定时采集改由本地每 2 小时执行、每天 10:00/16:00 推送数据到本仓库；
+  # 此处仅保留手动触发入口
   workflow_dispatch:
 
 permissions:
